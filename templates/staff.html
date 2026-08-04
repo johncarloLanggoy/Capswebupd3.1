@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Panel - PetLink</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='staff.css') }}">
+  <style>
+    /* ── Additional Stats Grid Styles ──────────────────────────────── */
+    .stats-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+    .stats-grid-3 .stat-card {
+      background: #1e293b;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      text-align: center;
+      transition: 0.3s;
+    }
+    .stats-grid-3 .stat-card:hover {
+      border-color: #38bdf8;
+      transform: translateY(-3px);
+    }
+    .stats-grid-3 .stat-card .number {
+      font-size: 26px;
+      font-weight: 700;
+      color: #38bdf8;
+      line-height: 1.2;
+    }
+    .stats-grid-3 .stat-card .label {
+      color: #94a3b8;
+      font-size: 12px;
+      margin-top: 3px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .stats-grid-3 .stat-card.guest {
+      border-color: rgba(245, 158, 11, 0.25);
+    }
+    .stats-grid-3 .stat-card.guest .number {
+      color: #f59e0b;
+    }
+    .stats-grid-3 .stat-card.guest .label {
+      color: #f59e0b;
+    }
+    .stats-grid-3 .stat-card.pending {
+      border-color: rgba(56, 189, 248, 0.25);
+    }
+    .stats-grid-3 .stat-card.pending .number {
+      color: #38bdf8;
+    }
+    .stats-grid-3 .stat-card .stat-icon {
+      font-size: 20px;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    /* ── Guest Action Buttons ────────────────────────────────────────── */
+    .btn-convert {
+        background: #10b981;
+        color: #fff;
+        padding: 4px 12px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 11px;
+        transition: 0.3s;
+    }
+    .btn-convert:hover {
+        background: #059669;
+        transform: scale(1.05);
+    }
+
+    .btn-delete-guest {
+        background: #ef4444;
+        color: #fff;
+        padding: 4px 12px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 11px;
+        transition: 0.3s;
+    }
+    .btn-delete-guest:hover {
+        background: #dc2626;
+        transform: scale(1.05);
+    }
+
+    /* ── Password Strength Styles ────────────────────────────────────── */
+    .strength-bar-track {
+        height: 4px;
+        background: #334155;
+        border-radius: 99px;
+        overflow: hidden;
+        margin-bottom: 6px;
+    }
+    .strength-bar-fill {
+        height: 100%;
+        border-radius: 99px;
+        width: 0%;
+        transition: width 0.35s ease, background 0.35s ease;
+    }
+    .strength-label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #94a3b8;
+        transition: color 0.3s;
+    }
+    .req-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 8px;
+    }
+    .req-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #94a3b8;
+        transition: all 0.3s ease;
+    }
+    .req-item.met {
+        color: #10b981;
+    }
+    .req-icon {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 1.5px solid #94a3b8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 9px;
+        flex-shrink: 0;
+        transition: all 0.3s ease;
+    }
+    .req-item.met .req-icon {
+        background: #10b981;
+        border-color: #10b981;
+        color: #fff;
+        transform: scale(1.2);
+    }
+    .input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: 100%;
+    }
+    .input-wrap input {
+        width: 100%;
+        padding-right: 42px;
+    }
+    .eye-toggle {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: #64748b;
+        padding: 4px;
+        transition: 0.3s;
+    }
+    .eye-toggle:hover {
+        color: #38bdf8;
+    }
+
+    .btn-generate-password {
+        background: #8b5cf6;
+        color: #fff;
+        padding: 6px 14px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 12px;
+        transition: 0.3s;
+        margin-top: 5px;
+    }
+    .btn-generate-password:hover {
+        background: #7c3aed;
+        transform: scale(1.05);
+    }
+
+    @media (max-width: 768px) {
+      .stats-grid-3 {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .stats-grid-3 .stat-card .number {
+        font-size: 22px;
+      }
+    }
+    @media (max-width: 480px) {
+      .stats-grid-3 {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .stats-grid-3 .stat-card {
+        padding: 12px 10px;
+      }
+      .stats-grid-3 .stat-card .number {
+        font-size: 20px;
+      }
+      .stats-grid-3 .stat-card .label {
+        font-size: 10px;
+      }
+      .stats-grid-3 .stat-card .stat-icon {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>👨‍💼 Staff Panel</h1>
+    <p class="subtitle">Manage customer accounts, pets, appointments, and view clinic statistics</p>
+
+    <!-- Staff Navigation -->
+    <div class="staff-nav">
+      <a class="active" id="navCustomers" onclick="showCustomersTab()">👥 Customer Management</a>
+      <a id="navPets" onclick="showPetsTab()">🐕 Pet Management</a>
+      <a id="navAppointments" onclick="showAppointmentsTab()">📅 Appointments</a>
+      <a href="/">🏠 Home</a>
+      {% if role == 'admin' %}
+      <a href="/admin">⚙️ Admin Panel</a>
+      {% endif %}
+      <a href="/vet">🏥 Vet Panel</a>
+    </div>
+
+    <!-- ── STATISTICS CARDS (6 cards + pending) ────────────────────── -->
+    <div class="stats-grid-3">
+        <!-- Total Customers (lahat ng role=user) -->
+        <div class="stat-card">
+            <span class="stat-icon">👥</span>
+            <div class="number" id="totalCustomers">{{ total_customers }}</div>
+            <div class="label">Total Customers</div>
+        </div>
+        <!-- Total Pets (lahat) -->
+        <div class="stat-card">
+            <span class="stat-icon">🐕</span>
+            <div class="number" id="totalPets">{{ total_pets }}</div>
+            <div class="label">Total Pets</div>
+        </div>
+        <!-- Total Appointments (lahat) -->
+        <div class="stat-card">
+            <span class="stat-icon">📅</span>
+            <div class="number" id="totalAppointments">{{ total_appointments }}</div>
+            <div class="label">Total Appointments</div>
+        </div>
+        <!-- Guest Customers (is_guest=1) -->
+        <div class="stat-card guest">
+            <span class="stat-icon">🟡</span>
+            <div class="number" id="totalGuestCustomers">{{ total_guest_customers }}</div>
+            <div class="label">Guest Customers</div>
+        </div>
+        <!-- Guest Pets -->
+        <div class="stat-card guest">
+            <span class="stat-icon">🟡</span>
+            <div class="number" id="totalGuestPets">{{ total_guest_pets }}</div>
+            <div class="label">Guest Pets</div>
+        </div>
+        <!-- Guest Appointments -->
+        <div class="stat-card guest">
+            <span class="stat-icon">🟡</span>
+            <div class="number" id="totalGuestAppointments">{{ total_guest_appointments }}</div>
+            <div class="label">Guest Appointments</div>
+        </div>
+        <!-- Pending Appointments (full width) -->
+        <div class="stat-card pending" style="grid-column: span 3;">
+            <span class="stat-icon">⏳</span>
+            <div class="number" id="pendingAppointments">{{ pending_appointments }}</div>
+            <div class="label">Pending Appointments</div>
+        </div>
+    </div>
+
+    <!-- ── CUSTOMER MANAGEMENT SECTION ────────────────────────────── -->
+    <div id="customerSection">
+      <div class="card">
+        <h2>👤 Add New Customer</h2>
+        <p>Create a new customer (pet owner) account. Customers can view their pets' health records and appointments.</p>
+        <button class="btn-add" onclick="window.location.href='/register'">
+          ➕ Create Customer Account
+        </button>
+      </div>
+
+      <!-- Registered Customers -->
+      <div class="card">
+        <h2>👥 Registered Customer List</h2>
+        <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">
+          All registered customers (pet owners) with accounts in the system.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Address</th>
+              <th>Role</th>
+              <th>Created At</th>
+            </tr>
+          </thead>
+          <tbody id="registeredCustomersTable">
+            {% for user in customers %}
+            <tr>
+              <td>{{ user.id }}</td>
+              <td><span class="truncate" title="{{ user.email }}">{{ user.email }}</span></td>
+              <td>{{ user.phone or '—' }}</td>
+              <td><span class="truncate" title="{{ user.address }}">{{ user.address or '—' }}</span></td>
+              <td>
+                <span class="role-badge 
+                  {% if user.role == 'admin' %}role-admin
+                  {% elif user.role == 'staff' %}role-staff
+                  {% elif user.role == 'vet' %}role-vet
+                  {% else %}role-user{% endif %}">
+                  {{ user.role }}
+                </span>
+              </td>
+              <td>{{ user.created_at }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="6" style="text-align: center; color: #64748b; padding: 30px;">
+                No registered customers yet. Click "Create Customer Account" to add one.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Guest Customers -->
+      <div class="card" style="border-color: rgba(245, 158, 11, 0.2);">
+          <h2 style="color: #f59e0b;">🟡 Guest Customer List</h2>
+          <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">
+              Guest customers who booked appointments without creating an account. 
+              <span style="color: #f59e0b; font-weight: 600;">⚠️ These are users who booked as guests via the booking page.</span>
+              <br>
+              <span style="color: #10b981; font-weight: 500;">💡 Staff can convert guests to registered customers or delete them.</span>
+          </p>
+          <div style="overflow-x: auto;">
+              <table>
+                  <thead>
+                      <tr>
+                          <th>ID</th>
+                          <th>Email</th>
+                          <th>Phone</th>
+                          <th>Guest Since</th>
+                          <th>Actions</th>
+                      </tr>
+                  </thead>
+                  <tbody id="guestCustomersTable">
+                      <!-- Data will be loaded by JavaScript -->
+                  </tbody>
+              </table>
+          </div>
+      </div>
+    </div>
+
+    <!-- ── PET MANAGEMENT SECTION ──────────────────────────────────── -->
+    <div id="petSection" style="display: none;">
+      <div class="card">
+        <h2>🐕 Add New Pet</h2>
+        <p>Register a new pet and link it to an existing customer.</p>
+        <button class="btn-add-pet" onclick="showAddPetModal()">
+          ➕ Register Pet
+        </button>
+      </div>
+
+      <!-- Registered Pets -->
+      <div class="card">
+        <h2>🐕 Registered Pets</h2>
+        <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">
+          All pets owned by registered customers.
+        </p>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Pet</th>
+                <th>Type</th>
+                <th>Breed</th>
+                <th>Age</th>
+                <th>Gender</th>
+                <th>Owner</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="registeredPetsTable">
+              <tr>
+                <td colspan="9" style="text-align: center; color: #64748b; padding: 30px;">
+                  Loading registered pets...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Guest Pets -->
+      <div class="card" style="border-color: rgba(245, 158, 11, 0.2);">
+        <h2 style="color: #f59e0b;">🟡 Guest Pets</h2>
+        <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">
+          Pets owned by guest customers who booked without an account.
+          <span style="color: #f59e0b; font-weight: 600;">⚠️ These pets are from guest bookings.</span>
+        </p>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Pet</th>
+                <th>Type</th>
+                <th>Breed</th>
+                <th>Age</th>
+                <th>Gender</th>
+                <th>Guest Owner</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="guestPetsTable">
+              <tr>
+                <td colspan="9" style="text-align: center; color: #64748b; padding: 30px;">
+                  Loading guest pets...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── APPOINTMENTS SECTION ────────────────────────────────────── -->
+    <div id="appointmentsSection" style="display: none;">
+      <div class="card">
+        <h2>📅 Appointment Management</h2>
+        <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">
+          Manage all customer appointments. Confirm, complete, or cancel appointments.
+        </p>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Pet</th>
+                <th>Customer</th>
+                <th>Service</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Type</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="appointmentsTableBody">
+              <tr>
+                <td colspan="9" style="text-align: center; color: #64748b; padding: 30px;">
+                  Loading appointments...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Guest Appointments -->
+      <div class="card" style="border-color: rgba(245, 158, 11, 0.2);">
+        <h2 style="color: #f59e0b;">🟡 Guest Appointments</h2>
+        <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">
+          Appointments made by guest customers (no account).
+          <span style="color: #f59e0b; font-weight: 600;">⚠️ Guest appointments need special attention for follow-up.</span>
+        </p>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Pet</th>
+                <th>Guest Email</th>
+                <th>Service</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="guestAppointmentsTable">
+              <tr>
+                <td colspan="8" style="text-align: center; color: #64748b; padding: 30px;">
+                  Loading guest appointments...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logout Button -->
+    <div class="logout-container">
+      <button class="logout-btn" onclick="showLogoutModal()">
+        🚪 Logout
+      </button>
+      <button class="back-btn" onclick="window.location.href='/'">
+        ← Back to Home
+      </button>
+    </div>
+  </div>
+
+  <div id="message" class="message"></div>
+
+  <!-- ── ADD PET MODAL ────────────────────────────────────────────────── -->
+  <div id="addPetModal" class="modal-overlay" style="display: none;">
+    <div class="modal-popup">
+      <h3>🐕 Register New Pet</h3>
+      <form id="petForm" onsubmit="submitPet(event)">
+        <div class="form-group">
+          <label for="petOwner">Owner <span style="color: #ef4444;">*</span></label>
+          <select id="petOwner" required>
+            <option value="">Select customer...</option>
+          </select>
+        </div>
+        <!-- Pet Type -->
+        <div class="form-group">
+          <label for="petType">Pet Type <span style="color: #ef4444;">*</span></label>
+          <select id="petType" required>
+            <option value="Dog">🐕 Dog</option>
+            <option value="Cat">🐈 Cat</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="petName">Pet Name <span style="color: #ef4444;">*</span></label>
+          <input type="text" id="petName" placeholder="Enter pet name" required>
+        </div>
+        <div class="form-group">
+          <label for="petBreed">Breed</label>
+          <input type="text" id="petBreed" placeholder="e.g., Labrador, Golden Retriever, Persian">
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+          <div class="form-group">
+            <label for="petAge">Age (years)</label>
+            <input type="number" id="petAge" placeholder="e.g., 3" min="0">
+          </div>
+          <div class="form-group">
+            <label for="petGender">Gender</label>
+            <select id="petGender">
+              <option value="">Select...</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+          <div class="form-group">
+            <label for="petColor">Color</label>
+            <input type="text" id="petColor" placeholder="e.g., Brown, White">
+          </div>
+          <div class="form-group">
+            <label for="petWeight">Weight (kg)</label>
+            <input type="number" id="petWeight" placeholder="e.g., 15.5" step="0.1">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="petAllergies">Allergies</label>
+          <input type="text" id="petAllergies" placeholder="e.g., Chicken, Dust">
+        </div>
+        <div class="form-group">
+          <label for="petMedicalHistory">Medical History</label>
+          <textarea id="petMedicalHistory" placeholder="Previous illnesses, surgeries, conditions..."></textarea>
+        </div>
+        <!-- Pet Image Upload -->
+        <div class="form-group">
+          <label for="petImage">Pet Photo</label>
+          <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+            <div id="petImagePreview" style="width: 80px; height: 80px; border-radius: 50%; background: #0f172a; border: 2px dashed #334155; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+              <span style="color: #64748b; font-size: 12px; text-align: center;">No<br>Image</span>
+            </div>
+            <input type="file" id="petImage" accept="image/*" onchange="previewPetImage(event)" style="padding: 8px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; cursor: pointer;">
+          </div>
+          <span style="font-size: 11px; color: #64748b;">Upload a photo of your pet (optional)</span>
+        </div>
+        <div class="modal-buttons">
+          <button type="button" class="modal-btn modal-btn-cancel" onclick="closeAddPetModal()">Cancel</button>
+          <button type="submit" class="modal-btn modal-btn-submit">💾 Save Pet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── EDIT PET MODAL ───────────────────────────────────────────────── -->
+  <div id="editPetModal" class="modal-overlay" style="display: none;">
+    <div class="modal-popup">
+      <h3>✏️ Edit Pet</h3>
+      <form id="editPetForm" onsubmit="updatePet(event)">
+        <input type="hidden" id="editPetId">
+        <!-- Pet Type -->
+        <div class="form-group">
+          <label for="editPetType">Pet Type <span style="color: #ef4444;">*</span></label>
+          <select id="editPetType" required>
+            <option value="Dog">🐕 Dog</option>
+            <option value="Cat">🐈 Cat</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editPetName">Pet Name <span style="color: #ef4444;">*</span></label>
+          <input type="text" id="editPetName" placeholder="Enter pet name" required>
+        </div>
+        <div class="form-group">
+          <label for="editPetBreed">Breed</label>
+          <input type="text" id="editPetBreed" placeholder="e.g., Labrador, Golden Retriever, Persian">
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+          <div class="form-group">
+            <label for="editPetAge">Age (years)</label>
+            <input type="number" id="editPetAge" placeholder="e.g., 3" min="0">
+          </div>
+          <div class="form-group">
+            <label for="editPetGender">Gender</label>
+            <select id="editPetGender">
+              <option value="">Select...</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+          <div class="form-group">
+            <label for="editPetColor">Color</label>
+            <input type="text" id="editPetColor" placeholder="e.g., Brown, White">
+          </div>
+          <div class="form-group">
+            <label for="editPetWeight">Weight (kg)</label>
+            <input type="number" id="editPetWeight" placeholder="e.g., 15.5" step="0.1">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editPetAllergies">Allergies</label>
+          <input type="text" id="editPetAllergies" placeholder="e.g., Chicken, Dust">
+        </div>
+        <div class="form-group">
+          <label for="editPetMedicalHistory">Medical History</label>
+          <textarea id="editPetMedicalHistory" placeholder="Previous illnesses, surgeries, conditions..."></textarea>
+        </div>
+        <!-- Edit Pet Image Upload -->
+        <div class="form-group">
+          <label for="editPetImage">Pet Photo</label>
+          <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+            <div id="editPetImagePreview" style="width: 80px; height: 80px; border-radius: 50%; background: #0f172a; border: 2px dashed #334155; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+              <span style="color: #64748b; font-size: 12px; text-align: center;">No<br>Image</span>
+            </div>
+            <input type="file" id="editPetImage" accept="image/*" onchange="previewEditPetImage(event)" style="padding: 8px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; cursor: pointer;">
+          </div>
+          <span style="font-size: 11px; color: #64748b;">Upload a photo of your pet (optional)</span>
+        </div>
+        <div class="modal-buttons">
+          <button type="button" class="modal-btn modal-btn-cancel" onclick="closeEditPetModal()">Cancel</button>
+          <button type="submit" class="modal-btn modal-btn-submit">💾 Update Pet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── CONVERT GUEST TO REGISTERED MODAL ─────────────────────────────── -->
+  <div id="convertGuestModal" class="modal-overlay" style="display: none;">
+    <div class="modal-popup" style="max-width: 550px;">
+        <h3 style="color: #10b981;">🔄 Convert Guest to Registered</h3>
+        <p style="color: #94a3b8; text-align: center; margin-bottom: 20px; font-size: 14px;">
+            Fill in the details below to convert this guest to a registered customer.
+            <br>
+            <span style="color: #f59e0b; font-size: 13px;">⚠️ The customer will use the password to log in.</span>
+        </p>
+        <form id="convertGuestForm" onsubmit="submitGuestConversion(event)">
+            <input type="hidden" id="convertGuestId">
+            
+            <!-- Email (read-only) -->
+            <div class="form-group">
+                <label for="convertGuestEmail">Email Address <span style="color: #ef4444;">*</span></label>
+                <input type="email" id="convertGuestEmail" readonly style="background: #0f172a; opacity: 0.7; cursor: not-allowed;">
+            </div>
+
+            <!-- Phone -->
+            <div class="form-group">
+                <label for="convertGuestPhone">Phone Number <span style="color: #ef4444;">*</span></label>
+                <input type="tel" id="convertGuestPhone" placeholder="e.g., 09171234567" required>
+            </div>
+
+            <!-- Address -->
+            <div class="form-group">
+                <label for="convertGuestAddress">Address</label>
+                <textarea id="convertGuestAddress" placeholder="Enter complete address" rows="2"></textarea>
+            </div>
+
+            <!-- Password with Generate Button -->
+            <div class="form-group">
+                <label for="convertGuestPassword">New Password <span style="color: #ef4444;">*</span></label>
+                <div class="input-wrap">
+                    <input type="password" id="convertGuestPassword" placeholder="Enter a strong password" required>
+                    <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('convertGuestPassword', this)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+                <button type="button" class="btn-generate-password" onclick="generateStrongPassword()">
+                    🔄 Generate Strong Password
+                </button>
+                <div style="margin-top: 8px;">
+                    <div class="strength-bar-track">
+                        <div class="strength-bar-fill" id="convertStrengthBar"></div>
+                    </div>
+                    <span class="strength-label" id="convertStrengthLabel">Enter a password</span>
+                </div>
+                <div class="req-list">
+                    <div class="req-item" id="convert-req-len">
+                        <div class="req-icon">✓</div>
+                        At least 8 characters
+                    </div>
+                    <div class="req-item" id="convert-req-upper">
+                        <div class="req-icon">✓</div>
+                        One uppercase letter (A–Z)
+                    </div>
+                    <div class="req-item" id="convert-req-lower">
+                        <div class="req-icon">✓</div>
+                        One lowercase letter (a–z)
+                    </div>
+                    <div class="req-item" id="convert-req-num">
+                        <div class="req-icon">✓</div>
+                        One number (0–9)
+                    </div>
+                    <div class="req-item" id="convert-req-special">
+                        <div class="req-icon">✓</div>
+                        One special character (!@#$%^&*)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Confirm Password -->
+            <div class="form-group">
+                <label for="convertGuestConfirmPassword">Confirm Password <span style="color: #ef4444;">*</span></label>
+                <div class="input-wrap">
+                    <input type="password" id="convertGuestConfirmPassword" placeholder="Confirm password" required>
+                    <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('convertGuestConfirmPassword', this)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="modal-buttons">
+                <button type="button" class="modal-btn modal-btn-cancel" onclick="closeConvertGuestModal()">Cancel</button>
+                <button type="submit" class="modal-btn modal-btn-submit" style="background: #10b981;">🔄 Convert & Register</button>
+            </div>
+        </form>
+    </div>
+  </div>
+
+  <!-- ── LOGOUT MODAL ────────────────────────────────────────────────── -->
+  <div id="logoutModal" class="modal-overlay" style="display: none;">
+    <div class="modal-popup" style="max-width: 400px;">
+      <div style="text-align: center;">
+        <div style="font-size: 48px; margin-bottom: 20px;">🚪</div>
+        <h3 style="color: #38bdf8; font-size: 24px; margin-bottom: 10px;">Logout Confirmation</h3>
+        <p style="color: #94a3b8; margin-bottom: 25px; line-height: 1.6;">Are you sure you want to logout? You'll need to sign in again to access your staff panel.</p>
+        <div class="modal-buttons">
+          <button class="modal-btn modal-btn-cancel" onclick="closeLogoutModal()">Cancel</button>
+          <button class="modal-btn modal-btn-logout" onclick="confirmLogout()">Yes, Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='staff.js') }}"></script>
+</body>
+</html>
